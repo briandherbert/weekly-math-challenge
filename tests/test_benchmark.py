@@ -273,10 +273,18 @@ class TestBenchmarkEngine(unittest.TestCase):
             usd_scores = [row["score"] for row in sb2["leaderboard"] if row["participant_key"].startswith("usd:")]
             self.assertEqual(usd_scores, [1])
 
-            # README and challenge.json automatically rotated to sim-02
+            # README, challenge.json, and docs/ Pages bundle automatically rotated to sim-02
             chal = json.loads((root / "challenge.json").read_text(encoding="utf-8"))
             self.assertEqual(chal["round_id"], "sim-02")
             self.assertIn("Sim Round 2", (root / "README.md").read_text(encoding="utf-8"))
+            self.assertTrue((root / "docs" / ".nojekyll").exists())
+            self.assertTrue((root / "docs" / ".well-known" / "agent.json").exists())
+            self.assertTrue((root / "docs" / "openapi.json").exists())
+            self.assertTrue((root / "docs" / "robots.txt").exists())
+            self.assertTrue((root / "docs" / "sitemap.xml").exists())
+            docs_html = (root / "docs" / "index.html").read_text(encoding="utf-8")
+            self.assertIn("Sim Round 2", docs_html)
+            self.assertIn("application/ld+json", docs_html)
 
             # Verify badges awarded in sim-01
             badges_by_key = {row["participant_key"]: row["badges"] for row in sb2["leaderboard"]}

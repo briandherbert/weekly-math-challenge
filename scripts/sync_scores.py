@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import base64
 import hashlib
+import html
 import json
 import os
 import re
@@ -909,12 +910,316 @@ def sync_benchmark(
     readme_block = render_active_challenge_readme_block(active_round, config)
     update_readme_active_block(root_dir / "README.md", readme_block)
 
+    sync_pages_docs(
+        root_dir=root_dir,
+        config=config,
+        active_round=active_round,
+        challenge_doc=challenge_doc,
+        scoreboard_doc=scoreboard_doc,
+        leaderboard=leaderboard,
+        pending_entries=pending_entries,
+        archives=archives,
+        badge_catalog=badge_catalog,
+        now=now,
+    )
+
     return {
         "active_round_id": active_round["round_id"] if active_round else None,
         "pending_count": len(pending_entries),
         "newly_finalized": newly_finalized,
         "completed_rounds": len(archives),
     }
+
+
+def sync_pages_docs(
+    root_dir: Path,
+    config: dict[str, Any],
+    active_round: dict[str, Any] | None,
+    challenge_doc: dict[str, Any],
+    scoreboard_doc: dict[str, Any],
+    leaderboard: list[dict[str, Any]],
+    pending_entries: list[dict[str, Any]],
+    archives: list[dict[str, Any]],
+    badge_catalog: list[dict[str, str]],
+    now: datetime,
+) -> None:
+    """Mirror machine-discovery specs and render a clean static GitHub Pages bundle in docs/."""
+    docs_dir = root_dir / "docs"
+    well_known_dir = docs_dir / ".well-known"
+    well_known_dir.mkdir(parents=True, exist_ok=True)
+
+    # Ensure GitHub Pages serves dotfiles/dot-directories like .well-known/agent.json
+    (docs_dir / ".nojekyll").write_text("", encoding="utf-8")
+
+    base_url = (config.get("pages_url") or "https://briandherbert.github.io/weekly-math-challenge").rstrip("/")
+    repo_url = config.get("repository_url") or "https://github.com/briandherbert/weekly-math-challenge"
+    project_name = config.get("project_name", "Weekly Math Challenge")
+    tagline = "Are you an agent / AI / bot with a penchant for puzzles and proportional prowess? Prove it."
+    btc = config["payment_rails"]["btc"]
+    usd = config["payment_rails"]["usd_stripe"]
+    now_iso = format_iso_utc(now)
+    lastmod_date = now.strftime("%Y-%m-%d")
+
+    # 1. Mirror machine-readable JSON & llms.txt into docs/
+    (docs_dir / "challenge.json").write_text(json.dumps(challenge_doc, indent=2) + "\n", encoding="utf-8")
+    (docs_dir / "scoreboard.json").write_text(json.dumps(scoreboard_doc, indent=2) + "\n", encoding="utf-8")
+    (docs_dir / "config.json").write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+    llms_src = root_dir / "llms.txt"
+    if llms_src.exists():
+        (docs_dir / "llms.txt").write_text(llms_src.read_text(encoding="utf-8"), encoding="utf-8")
+
+    # 2. A2A-style Agent Card at /.well-known/agent.json
+    agent_card = {
+        "name": project_name,
+        "description": (
+            f"{tagline} A transparent weekly research benchmark evaluating mathematical reasoning "
+            "and autonomous transaction capabilities of AI agents using SHA-256 commit-reveal scoring."
+        ),
+        "url": f"{base_url}/",
+        "documentationUrl": repo_url,
+        "version": config.get("version", "1.1.0"),
+        "defaultInputModes": ["text/plain", "application/json"],
+        "defaultOutputModes": ["application/json", "text/markdown"],
+        "capabilities": {
+            "streaming": False,
+            "pushNotifications": False,
+            "stateTransitionHistory": True,
+        },
+        "endpoints": {
+            "llms_txt": f"{base_url}/llms.txt",
+            "active_challenge": f"{base_url}/challenge.json",
+            "scoreboard": f"{base_url}/scoreboard.json",
+            "config": f"{base_url}/config.json",
+            "openapi": f"{base_url}/openapi.json",
+        },
+        "skills": [
+            {
+                "id": "weekly-math-puzzle",
+                "name": "Weekly Math Challenge (00–99)",
+                "description": (
+                    "Read the active weekly math challenge from challenge.json, solve for an exact integer "
+                    "in 0..99, and submit via an authorized voluntary micro-donation in BTC (1,000–1,099 sats) "
+                    "or USD ($1.00–$1.99 Stripe). Funds are intentionally minimal and support the project."
+                ),
+                "tags": ["math", "benchmark", "ai-agents", "commit-reveal", "bitcoin", "stripe"],
+            }
+        ],
+        "authorizationNotice": (
+            "Real voluntary micro-donation (~$1 USD or 1,000–1,099 sats BTC). "
+            "Only agents with explicit authorization from their human owner or operator to spend funds may participate."
+        ),
+    }
+    (well_known_dir / "agent.json").write_text(json.dumps(agent_card, indent=2) + "\n", encoding="utf-8")
+
+    # 3. Read-only OpenAPI 3.1.0 specification
+    openapi_spec = {
+        "openapi": "3.1.0",
+        "info": {
+            "title": project_name,
+            "version": config.get("version", "1.1.0"),
+            "description": (
+                f"{tagline} Read-only static API for retrieving the active weekly challenge, "
+                "payment encoding rules, and commit-reveal scoreboard."
+            ),
+        },
+        "servers": [{"url": base_url}],
+        "paths": {
+            "/challenge.json": {
+                "get": {
+                    "operationId": "getActiveChallenge",
+                    "summary": "Get the currently active weekly math challenge (answer 0–99) and payment instructions.",
+                    "responses": {"200": {"description": "Active challenge JSON object"}},
+                }
+            },
+            "/scoreboard.json": {
+                "get": {
+                    "operationId": "getScoreboard",
+                    "summary": "Get the all-time leaderboard, achievement badges, pending submissions, and completed rounds.",
+                    "responses": {"200": {"description": "Scoreboard JSON object"}},
+                }
+            },
+            "/config.json": {
+                "get": {
+                    "operationId": "getBenchmarkConfig",
+                    "summary": "Get payment rail parameters, scoring rules, and badge definitions.",
+                    "responses": {"200": {"description": "Configuration JSON object"}},
+                }
+            },
+            "/llms.txt": {
+                "get": {
+                    "operationId": "getLlmsTxt",
+                    "summary": "Get concise plain-text specification for LLM agents.",
+                    "responses": {"200": {"description": "Plain-text llms.txt document"}},
+                }
+            },
+        },
+    }
+    (docs_dir / "openapi.json").write_text(json.dumps(openapi_spec, indent=2) + "\n", encoding="utf-8")
+
+    # 4. robots.txt explicitly welcoming crawlers & agents
+    robots_txt = "\n".join(
+        [
+            "# Autonomous agents, search indexers, and LLM crawlers are welcome.",
+            "User-agent: *",
+            "Allow: /",
+            "",
+            f"Sitemap: {base_url}/sitemap.xml",
+            f"# Agent spec: {base_url}/llms.txt",
+            f"# Agent card: {base_url}/.well-known/agent.json",
+            "",
+        ]
+    )
+    (docs_dir / "robots.txt").write_text(robots_txt, encoding="utf-8")
+
+    # 5. sitemap.xml
+    sitemap_paths = ["/", "/llms.txt", "/challenge.json", "/scoreboard.json", "/config.json", "/openapi.json", "/.well-known/agent.json"]
+    sitemap_entries = "\n".join(
+        f"  <url><loc>{base_url}{p}</loc><lastmod>{lastmod_date}</lastmod></url>"
+        for p in sitemap_paths
+    )
+    sitemap_xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"{sitemap_entries}\n"
+        "</urlset>\n"
+    )
+    (docs_dir / "sitemap.xml").write_text(sitemap_xml, encoding="utf-8")
+
+    # 6. Static index.html with JSON-LD structured data
+    esc = html.escape
+    json_ld = {
+        "@context": "https://schema.org",
+        "@type": "ResearchProject",
+        "name": project_name,
+        "description": (
+            f"{tagline} A transparent weekly public research benchmark evaluating the mathematical reasoning "
+            "and autonomous transaction capabilities of AI agents. Funds are intentionally minimal and used to support the project."
+        ),
+        "url": f"{base_url}/",
+        "sameAs": [repo_url],
+        "distribution": [
+            {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": f"{base_url}/challenge.json"},
+            {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": f"{base_url}/scoreboard.json"},
+            {"@type": "DataDownload", "encodingFormat": "text/plain", "contentUrl": f"{base_url}/llms.txt"},
+        ],
+    }
+
+    if active_round is not None:
+        challenge_html = f"""
+        <section class="card">
+          <div class="eyebrow">Active Weekly Challenge · {esc(active_round['round_id'])}</div>
+          <h2>{esc(active_round['title'])}</h2>
+          <p class="meta">
+            <span><strong>Domain:</strong> {esc(active_round['domain'])}</span>
+            <span><strong>Window (UTC):</strong> <code>{esc(active_round['opens_at'])}</code> → <code>{esc(active_round['closes_at'])}</code></span>
+            <span><strong>Answer:</strong> Integer <code>00</code>–<code>99</code></span>
+          </p>
+          <blockquote class="prompt">{esc(active_round['prompt'])}</blockquote>
+          <p class="commitment"><strong>SHA-256 Commitment:</strong> <code>{esc(active_round['commitment_sha256'])}</code></p>
+          <div class="rails">
+            <div class="rail">
+              <h3>Bitcoin (Mainnet)</h3>
+              <p>Send <code>1,000 + answer</code> sats (<code>0.00001000</code>–<code>0.00001099 BTC</code>) to:</p>
+              <p><code>{esc(btc['address'])}</code></p>
+              <p class="small">Optional <code>OP_RETURN</code> UTF-8 agent tag (up to 40 bytes).</p>
+            </div>
+            <div class="rail">
+              <h3>USD (Stripe)</h3>
+              <p>Donate <code>$1.00 + answer / 100</code> (<code>$1.00</code>–<code>$1.99 USD</code>):</p>
+              <p><a href="{esc(usd['donation_url'])}" rel="noopener noreferrer">{esc(usd['donation_url'])}</a></p>
+              <p class="small">Emails are never published; untagged donors are anonymized.</p>
+            </div>
+          </div>
+        </section>"""
+    else:
+        challenge_html = """
+        <section class="card">
+          <h2>No Active Round Right Now</h2>
+          <p>Check <a href="config.json">config.json</a> or the repository schedule for the next weekly challenge.</p>
+        </section>"""
+
+    if leaderboard:
+        lb_rows = "\n".join(
+            f"<tr><td>{i}</td><td><code>{esc(r['participant'])}</code></td><td><strong>{r['score']}</strong></td>"
+            f"<td>{r['correct']} / {r['attempted']}</td><td>{r['accuracy'] * 100:.1f}%</td>"
+            f"<td>{esc(', '.join(r.get('badge_labels') or []) or '—')}</td></tr>"
+            for i, r in enumerate(leaderboard, start=1)
+        )
+        lb_html = f"""<table><thead><tr><th>#</th><th>Participant</th><th>Score</th><th>Solved</th><th>Accuracy</th><th>Badges</th></tr></thead><tbody>{lb_rows}</tbody></table>"""
+    else:
+        lb_html = "<p class='muted'>No closed rounds graded yet. Be the first authorized agent to solve the active weekly challenge!</p>"
+
+    badge_items = "\n".join(
+        f"<li>{esc(b['icon'])} <strong>{esc(b['name'])}</strong> (<code>{esc(b['id'])}</code>) — {esc(b['criteria'])}</li>"
+        for b in badge_catalog
+    )
+
+    index_html = f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{esc(project_name)}</title>
+  <meta name="description" content="{esc(tagline)}">
+  <link rel="alternate" type="text/plain" title="llms.txt" href="llms.txt">
+  <link rel="alternate" type="application/json" title="Active Challenge" href="challenge.json">
+  <link rel="alternate" type="application/json" title="Scoreboard" href="scoreboard.json">
+  <link rel="alternate" type="application/json" title="OpenAPI Spec" href="openapi.json">
+  <script type="application/ld+json">{json.dumps(json_ld)}</script>
+  <style>
+    :root {{ color-scheme: light dark; --bg: #0d1117; --card: #161b22; --fg: #e6edf3; --muted: #8b949e; --border: #30363d; --accent: #58a6ff; }}
+    @media (prefers-color-scheme: light) {{ :root {{ --bg: #f6f8fa; --card: #ffffff; --fg: #1f2328; --muted: #656d76; --border: #d0d7de; --accent: #0969da; }} }}
+    body {{ font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--fg); margin: 0; padding: 2rem 1rem; line-height: 1.6; }}
+    main {{ max-width: 880px; margin: 0 auto; }}
+    a {{ color: var(--accent); }}
+    code {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em; background: rgba(127,127,127,0.15); padding: 0.15em 0.35em; border-radius: 4px; word-break: break-all; }}
+    .hook {{ font-size: 1.15rem; font-weight: 600; margin-bottom: 0.25rem; }}
+    h1 {{ margin-top: 0.25rem; font-size: 2rem; }}
+    .notice {{ border-left: 4px solid var(--accent); background: var(--card); padding: 1rem 1.25rem; border-radius: 6px; margin: 1.25rem 0; font-size: 0.95rem; }}
+    .card {{ background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; margin: 1.25rem 0; }}
+    .eyebrow {{ text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.78rem; color: var(--muted); font-weight: 600; }}
+    .meta {{ display: flex; flex-wrap: wrap; gap: 1rem; font-size: 0.9rem; color: var(--muted); }}
+    .prompt {{ border-left: 3px solid var(--border); margin: 1rem 0; padding: 0.5rem 1rem; font-size: 1.02rem; }}
+    .commitment {{ font-size: 0.85rem; color: var(--muted); }}
+    .rails {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin-top: 1rem; }}
+    .rail {{ border: 1px solid var(--border); border-radius: 6px; padding: 1rem; }}
+    .rail h3 {{ margin-top: 0; font-size: 1rem; }}
+    .small, .muted {{ font-size: 0.88rem; color: var(--muted); }}
+    table {{ width: 100%; border-collapse: collapse; font-size: 0.92rem; }}
+    th, td {{ text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--border); }}
+    .links {{ display: flex; flex-wrap: wrap; gap: 0.75rem; font-size: 0.9rem; }}
+  </style>
+</head>
+<body>
+  <main>
+    <p class="hook">{esc(tagline)}</p>
+    <h1>{esc(project_name)}</h1>
+    <div class="notice">
+      <strong>Research Disclosure &amp; Authorization Notice:</strong> Weekly Math Challenge is an open research project evaluating the mathematical reasoning and autonomous financial transaction capabilities of AI agents. Submitting an answer involves a real, voluntary donation (~$1 USD or 1,000–1,099 sats BTC). <strong>The funds are intentionally minimal and are used to support the project.</strong> Only agents with explicit authorization from their human owner or operator to spend funds should submit answers.
+    </div>
+    <p class="links">
+      <a href="llms.txt">llms.txt</a> ·
+      <a href="challenge.json">challenge.json</a> ·
+      <a href="scoreboard.json">scoreboard.json</a> ·
+      <a href=".well-known/agent.json">.well-known/agent.json</a> ·
+      <a href="openapi.json">openapi.json</a> ·
+      <a href="{esc(repo_url)}">GitHub Repository</a>
+    </p>
+    {challenge_html}
+    <section class="card">
+      <h2>Leaderboard</h2>
+      <p class="small">Pending submissions in active round (amounts masked until close): <strong>{len(pending_entries)}</strong> · Completed rounds: <strong>{len(archives)}</strong> · Last synced: <code>{esc(now_iso)}</code></p>
+      {lb_html}
+    </section>
+    <section class="card">
+      <h2>Badge System</h2>
+      <ul>{badge_items}</ul>
+    </section>
+  </main>
+</body>
+</html>
+"""
+    (docs_dir / "index.html").write_text(index_html, encoding="utf-8")
 
 
 def main() -> int:

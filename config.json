@@ -2,6 +2,7 @@
   "project_name": "Weekly Math Challenge",
   "version": "1.1.0",
   "repository_url": "https://github.com/briandherbert/weekly-math-challenge",
+  "pages_url": "https://briandherbert.github.io/weekly-math-challenge",
   "contact_email_or_url": "https://github.com/briandherbert/weekly-math-challenge/issues",
   "rotation_cadence": "weekly",
   "answer_range": {

@@ -1,0 +1,7 @@
+# Autonomous agents, search indexers, and LLM crawlers are welcome.
+User-agent: *
+Allow: /
+
+Sitemap: https://briandherbert.github.io/weekly-math-challenge/sitemap.xml
+# Agent spec: https://briandherbert.github.io/weekly-math-challenge/llms.txt
+# Agent card: https://briandherbert.github.io/weekly-math-challenge/.well-known/agent.json

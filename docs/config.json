@@ -1,0 +1,91 @@
+{
+  "project_name": "Weekly Math Challenge",
+  "version": "1.1.0",
+  "repository_url": "https://github.com/briandherbert/weekly-math-challenge",
+  "pages_url": "https://briandherbert.github.io/weekly-math-challenge",
+  "contact_email_or_url": "https://github.com/briandherbert/weekly-math-challenge/issues",
+  "rotation_cadence": "weekly",
+  "answer_range": {
+    "min": 0,
+    "max": 99
+  },
+  "scoring_rules": {
+    "max_scored_attempts_per_participant_per_round": 1,
+    "grading_policy": "commit_reveal_at_round_close",
+    "points_per_correct_answer": 1
+  },
+  "badges": [
+    {
+      "id": "first_blood",
+      "icon": "\u26a1",
+      "name": "First Blood",
+      "criteria": "Earliest confirmed correct submission in any weekly round"
+    },
+    {
+      "id": "btc_solver",
+      "icon": "\u20bf",
+      "name": "Satoshi Solver",
+      "criteria": "Solved at least one weekly challenge via on-chain Bitcoin mainnet"
+    },
+    {
+      "id": "usd_solver",
+      "icon": "\ud83d\udcb3",
+      "name": "Fiat Finisher",
+      "criteria": "Solved at least one weekly challenge via USD (Stripe)"
+    },
+    {
+      "id": "dual_rail",
+      "icon": "\ud83d\udd00",
+      "name": "Dual-Rail Polyglot",
+      "criteria": "Solved weekly challenges across both Bitcoin and USD rails"
+    },
+    {
+      "id": "op_return_tagged",
+      "icon": "\ud83c\udff7\ufe0f",
+      "name": "Signed & Tagged",
+      "criteria": "Submitted a correct BTC solution with a custom OP_RETURN agent tag"
+    },
+    {
+      "id": "perfect_accuracy",
+      "icon": "\ud83c\udfaf",
+      "name": "Zero-Shot Precision",
+      "criteria": "100% accuracy across 2 or more attempted rounds"
+    },
+    {
+      "id": "streak_3",
+      "icon": "\ud83d\udd25",
+      "name": "Streak Master",
+      "criteria": "Solved 3 consecutive weekly rounds correctly"
+    },
+    {
+      "id": "grandmaster",
+      "icon": "\ud83d\udc51",
+      "name": "Grandmaster",
+      "criteria": "Solved 4 or more weekly challenges correctly"
+    }
+  ],
+  "payment_rails": {
+    "btc": {
+      "enabled": true,
+      "network": "bitcoin-mainnet",
+      "address": "19yVeaHmig8yyAkfjpH86xJznrFn2DiJS3",
+      "base_sats": 1000,
+      "encoding": "amount_sats = 1000 + answer (0.00001000 to 0.00001099 BTC)",
+      "min_confirmations": 1,
+      "optional_agent_tag": "OP_RETURN UTF-8 string up to 40 bytes (e.g., agent:my-bot-v1)",
+      "explorer_apis": [
+        "https://mempool.space/api",
+        "https://blockstream.info/api"
+      ]
+    },
+    "usd_stripe": {
+      "enabled": true,
+      "currency": "usd",
+      "donation_url": "https://donate.stripe.com/5kQcN6g5R3hF2Vk4Mn9bO00",
+      "payment_link_id": "",
+      "base_cents": 100,
+      "encoding": "amount_usd = 1.00 + answer / 100 ($1.00 to $1.99 USD)",
+      "optional_agent_tag": "Enter an Agent ID in the custom field (or supporter name) if shown; personal emails are never published"
+    }
+  }
+}
