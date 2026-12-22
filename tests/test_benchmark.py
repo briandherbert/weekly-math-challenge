@@ -278,6 +278,55 @@ class TestBenchmarkEngine(unittest.TestCase):
             self.assertEqual(chal["round_id"], "sim-02")
             self.assertIn("Sim Round 2", (root / "README.md").read_text(encoding="utf-8"))
 
+            # Verify badges awarded in sim-01
+            badges_by_key = {row["participant_key"]: row["badges"] for row in sb2["leaderboard"]}
+            self.assertIn("first_blood", badges_by_key["btc:bc1qbota"])
+            self.assertIn("btc_solver", badges_by_key["btc:bc1qbota"])
+            self.assertIn("op_return_tagged", badges_by_key["btc:bc1qbota"])
+            self.assertEqual(badges_by_key["btc:bc1qbotb"], [])
+            usd_badges = [row["badges"] for row in sb2["leaderboard"] if row["participant_key"].startswith("usd:")][0]
+            self.assertIn("usd_solver", usd_badges)
+            self.assertNotIn("first_blood", usd_badges)
+
+    def test_badge_awards_streak_grandmaster_and_dual_rail(self):
+        archives = []
+        for week in range(1, 5):
+            subs = [
+                {
+                    "submission_ref": f"btc_w{week}",
+                    "rail": "btc",
+                    "participant_key": "btc:bc1qchamp",
+                    "participant": "agent:polymath (bc1qchamp)",
+                    "agent_tag": "agent:polymath",
+                    "submitted_at": f"2026-12-{week:02d}T01:00:00Z",
+                    "correct": True,
+                }
+            ]
+            if week == 2:
+                # Same agent_tag solves week 2 via USD as well -> triggers dual_rail
+                subs.append(
+                    {
+                        "submission_ref": "usd_w2",
+                        "rail": "usd_stripe",
+                        "participant_key": "usd:hash123",
+                        "participant": "agent:polymath (usd:hash12)",
+                        "agent_tag": "agent:polymath",
+                        "submitted_at": "2026-12-02T02:00:00Z",
+                        "correct": True,
+                    }
+                )
+            archives.append({"round_id": f"round-0{week}", "week_number": week, "graded_submissions": subs})
+
+        rows = sync_scores.aggregate_leaderboard(archives)
+        by_key = {r["participant_key"]: r for r in rows}
+        champ_badges = set(by_key["btc:bc1qchamp"]["badges"])
+        self.assertEqual(
+            champ_badges,
+            {"first_blood", "btc_solver", "dual_rail", "op_return_tagged", "perfect_accuracy", "streak_3", "grandmaster"},
+        )
+        usd_badges = set(by_key["usd:hash123"]["badges"])
+        self.assertEqual(usd_badges, {"usd_solver", "dual_rail"})
+
     def test_real_schedule_commitments_and_no_secret_leak(self):
         schedule = json.loads((REPO_ROOT / "rounds" / "schedule.json").read_text(encoding="utf-8"))["rounds"]
         self.assertEqual(len(schedule), 4)

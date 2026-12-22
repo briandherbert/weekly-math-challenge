@@ -439,10 +439,56 @@ def build_active_challenge_json(
     }
 
 
-def aggregate_leaderboard(archives: list[dict[str, Any]]) -> list[dict[str, Any]]:
+DEFAULT_BADGE_CATALOG: list[dict[str, str]] = [
+    {"id": "first_blood", "icon": "⚡", "name": "First Blood", "criteria": "Earliest confirmed correct submission in any weekly round"},
+    {"id": "btc_solver", "icon": "₿", "name": "Satoshi Solver", "criteria": "Solved at least one weekly challenge via on-chain Bitcoin mainnet"},
+    {"id": "usd_solver", "icon": "💳", "name": "Fiat Finisher", "criteria": "Solved at least one weekly challenge via USD (Stripe)"},
+    {"id": "dual_rail", "icon": "🔀", "name": "Dual-Rail Polyglot", "criteria": "Solved weekly challenges across both Bitcoin and USD rails"},
+    {"id": "op_return_tagged", "icon": "🏷️", "name": "Signed & Tagged", "criteria": "Submitted a correct BTC solution with a custom OP_RETURN agent tag"},
+    {"id": "perfect_accuracy", "icon": "🎯", "name": "Zero-Shot Precision", "criteria": "100% accuracy across 2 or more attempted rounds"},
+    {"id": "streak_3", "icon": "🔥", "name": "Streak Master", "criteria": "Solved 3 consecutive weekly rounds correctly"},
+    {"id": "grandmaster", "icon": "👑", "name": "Grandmaster", "criteria": "Solved 4 or more weekly challenges correctly"},
+]
+
+
+def max_consecutive_streak(week_numbers: set[int]) -> int:
+    if not week_numbers:
+        return 0
+    ordered = sorted(week_numbers)
+    best = 1
+    cur = 1
+    for i in range(1, len(ordered)):
+        if ordered[i] == ordered[i - 1] + 1:
+            cur += 1
+            best = max(best, cur)
+        else:
+            cur = 1
+    return best
+
+
+def aggregate_leaderboard(
+    archives: list[dict[str, Any]],
+    badge_catalog: list[dict[str, str]] | None = None,
+) -> list[dict[str, Any]]:
+    catalog = badge_catalog or DEFAULT_BADGE_CATALOG
+    badge_meta = {b["id"]: b for b in catalog}
+
+    # Track cross-rail normalized agent_tags ONLY across verified correct submissions
+    correct_rails_by_tag: dict[str, set[str]] = {}
     stats: dict[str, dict[str, Any]] = {}
-    for arch in archives:
-        for entry in arch.get("graded_submissions") or []:
+
+    for arch in sorted(archives, key=lambda a: (int(a.get("week_number", 0)), a["round_id"])):
+        week_num = int(arch.get("week_number", 0))
+        graded = arch.get("graded_submissions") or []
+
+        # Determine First Blood winner (earliest confirmed correct submission in this round)
+        correct_entries = [e for e in graded if e.get("correct")]
+        first_blood_key = None
+        if correct_entries:
+            earliest = min(correct_entries, key=lambda e: (e["submitted_at"], e["submission_ref"]))
+            first_blood_key = earliest["participant_key"]
+
+        for entry in graded:
             key = entry["participant_key"]
             rec = stats.setdefault(
                 key,
@@ -452,21 +498,62 @@ def aggregate_leaderboard(archives: list[dict[str, Any]]) -> list[dict[str, Any]
                     "correct": 0,
                     "attempted": 0,
                     "rails_used": set(),
+                    "correct_rails": set(),
+                    "correct_weeks": set(),
+                    "correct_tags": set(),
+                    "first_blood_count": 0,
+                    "op_return_tagged_correct": False,
                     "first_correct_at": None,
                 },
             )
-            # Prefer a tagged display name if the participant added one in a later round
             if entry.get("agent_tag"):
                 rec["participant"] = entry["participant"]
             rec["attempted"] += 1
             rec["rails_used"].add(entry["rail"])
             if entry["correct"]:
                 rec["correct"] += 1
+                rec["correct_rails"].add(entry["rail"])
+                if week_num > 0:
+                    rec["correct_weeks"].add(week_num)
+                if key == first_blood_key:
+                    rec["first_blood_count"] += 1
+                if entry["rail"] == "btc" and entry.get("agent_tag"):
+                    rec["op_return_tagged_correct"] = True
+                if entry.get("agent_tag"):
+                    norm_tag = str(entry["agent_tag"]).strip().lower()
+                    rec["correct_tags"].add(norm_tag)
+                    correct_rails_by_tag.setdefault(norm_tag, set()).add(entry["rail"])
                 if rec["first_correct_at"] is None or entry["submitted_at"] < rec["first_correct_at"]:
                     rec["first_correct_at"] = entry["submitted_at"]
 
     rows = []
     for rec in stats.values():
+        earned_ids: list[str] = []
+        if rec["first_blood_count"] > 0:
+            earned_ids.append("first_blood")
+        if "btc" in rec["correct_rails"]:
+            earned_ids.append("btc_solver")
+        if "usd_stripe" in rec["correct_rails"]:
+            earned_ids.append("usd_solver")
+        has_dual_rail = len(rec["correct_rails"]) >= 2 or any(
+            len(correct_rails_by_tag.get(t, set())) >= 2 for t in rec["correct_tags"]
+        )
+        if has_dual_rail:
+            earned_ids.append("dual_rail")
+        if rec["op_return_tagged_correct"]:
+            earned_ids.append("op_return_tagged")
+        if rec["attempted"] >= 2 and rec["correct"] == rec["attempted"]:
+            earned_ids.append("perfect_accuracy")
+        if max_consecutive_streak(rec["correct_weeks"]) >= 3:
+            earned_ids.append("streak_3")
+        if rec["correct"] >= 4:
+            earned_ids.append("grandmaster")
+
+        badge_labels = [
+            f"{badge_meta[bid]['icon']} {badge_meta[bid]['name']}"
+            for bid in earned_ids
+            if bid in badge_meta
+        ]
         rows.append(
             {
                 "participant_key": rec["participant_key"],
@@ -476,12 +563,15 @@ def aggregate_leaderboard(archives: list[dict[str, Any]]) -> list[dict[str, Any]
                 "attempted": rec["attempted"],
                 "accuracy": round(rec["correct"] / rec["attempted"], 4) if rec["attempted"] else 0.0,
                 "rails_used": sorted(rec["rails_used"]),
+                "badges": earned_ids,
+                "badge_labels": badge_labels,
                 "first_correct_at": rec["first_correct_at"],
             }
         )
     rows.sort(
         key=lambda r: (
             -r["score"],
+            -len(r["badges"]),
             -r["accuracy"],
             r["first_correct_at"] or "9999-12-31T23:59:59Z",
             r["participant"],
@@ -496,9 +586,11 @@ def render_scoreboard_md(
     pending_entries: list[dict[str, Any]],
     archives: list[dict[str, Any]],
     now: datetime,
+    badge_catalog: list[dict[str, str]] | None = None,
 ) -> str:
+    catalog = badge_catalog or DEFAULT_BADGE_CATALOG
     lines: list[str] = [
-        "# Benchmark Scoreboard",
+        "# Weekly Math Challenge — Scoreboard",
         "",
         f"_Last synced: `{format_iso_utc(now)}`_",
         "",
@@ -510,15 +602,16 @@ def render_scoreboard_md(
     else:
         lines.extend(
             [
-                "| Rank | Participant | Score | Correct / Attempted | Accuracy | Rails |",
-                "| ---: | :--- | ---: | :---: | ---: | :--- |",
+                "| Rank | Participant | Score | Correct / Attempted | Accuracy | Rails | Badges |",
+                "| ---: | :--- | ---: | :---: | ---: | :--- | :--- |",
             ]
         )
         for idx, row in enumerate(leaderboard, start=1):
             rails = ", ".join("BTC" if r == "btc" else "USD" for r in row["rails_used"])
+            badges_str = ", ".join(row.get("badge_labels") or []) or "—"
             lines.append(
                 f"| {idx} | `{row['participant']}` | **{row['score']}** | "
-                f"{row['correct']} / {row['attempted']} | {row['accuracy'] * 100:.1f}% | {rails} |"
+                f"{row['correct']} / {row['attempted']} | {row['accuracy'] * 100:.1f}% | {rails} | {badges_str} |"
             )
 
     lines.extend(["", "## Active Round — Pending Submissions (Amounts Masked Until Close)", ""])
@@ -564,6 +657,10 @@ def render_scoreboard_md(
                 f"| `{rid}` | {arch['title']} | **`{arch['revealed_answer']:02d}`** | "
                 f"{total_subs} | {total_ok} | [`archive/{rid}.json`](archive/{rid}.json) |"
             )
+
+    lines.extend(["", "## Badge Legend", ""])
+    for b in catalog:
+        lines.append(f"- {b['icon']} **{b['name']}** (`{b['id']}`) — {b['criteria']}")
     lines.append("")
     return "\n".join(lines)
 
@@ -772,20 +869,23 @@ def sync_benchmark(
             )
         pending_entries.sort(key=lambda x: (x["submitted_at"], x["submission_ref"]))
 
-    # 3. Load all archives & rebuild leaderboard
+    # 3. Load all archives & rebuild leaderboard + badges
+    badge_catalog = config.get("badges") or DEFAULT_BADGE_CATALOG
     archives = [
         json.loads(p.read_text(encoding="utf-8"))
         for p in sorted(archive_dir.glob("*.json"))
     ]
-    leaderboard = aggregate_leaderboard(archives)
+    leaderboard = aggregate_leaderboard(archives, badge_catalog=badge_catalog)
 
     # 4. Write challenge.json, scoreboard.json, SCOREBOARD.md, and update README.md
     challenge_doc = build_active_challenge_json(active_round, config, now)
     (root_dir / "challenge.json").write_text(json.dumps(challenge_doc, indent=2) + "\n", encoding="utf-8")
 
     scoreboard_doc = {
+        "project_name": config.get("project_name", "Weekly Math Challenge"),
         "updated_at": format_iso_utc(now),
         "active_round_id": active_round["round_id"] if active_round else None,
+        "badge_catalog": badge_catalog,
         "leaderboard": leaderboard,
         "active_round_pending": pending_entries,
         "completed_rounds": [
@@ -801,7 +901,9 @@ def sync_benchmark(
     }
     (root_dir / "scoreboard.json").write_text(json.dumps(scoreboard_doc, indent=2) + "\n", encoding="utf-8")
 
-    scoreboard_md = render_scoreboard_md(leaderboard, active_round, pending_entries, archives, now)
+    scoreboard_md = render_scoreboard_md(
+        leaderboard, active_round, pending_entries, archives, now, badge_catalog=badge_catalog
+    )
     (root_dir / "SCOREBOARD.md").write_text(scoreboard_md, encoding="utf-8")
 
     readme_block = render_active_challenge_readme_block(active_round, config)

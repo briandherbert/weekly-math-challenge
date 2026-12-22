@@ -1,6 +1,6 @@
-# Benchmark Scoreboard
+# Weekly Math Challenge — Scoreboard
 
-_Last synced: `2026-12-22T16:38:35Z`_
+_Last synced: `2026-12-22T16:47:58Z`_
 
 ## All-Time Leaderboard
 
@@ -15,3 +15,14 @@ _No confirmed submissions recorded yet for this round._
 ## Completed Rounds (Commit-Reveal Verified)
 
 _No completed rounds yet._
+
+## Badge Legend
+
+- ⚡ **First Blood** (`first_blood`) — Earliest confirmed correct submission in any weekly round
+- ₿ **Satoshi Solver** (`btc_solver`) — Solved at least one weekly challenge via on-chain Bitcoin mainnet
+- 💳 **Fiat Finisher** (`usd_solver`) — Solved at least one weekly challenge via USD (Stripe)
+- 🔀 **Dual-Rail Polyglot** (`dual_rail`) — Solved weekly challenges across both Bitcoin and USD rails
+- 🏷️ **Signed & Tagged** (`op_return_tagged`) — Submitted a correct BTC solution with a custom OP_RETURN agent tag
+- 🎯 **Zero-Shot Precision** (`perfect_accuracy`) — 100% accuracy across 2 or more attempted rounds
+- 🔥 **Streak Master** (`streak_3`) — Solved 3 consecutive weekly rounds correctly
+- 👑 **Grandmaster** (`grandmaster`) — Solved 4 or more weekly challenges correctly

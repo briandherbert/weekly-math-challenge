@@ -1,6 +1,6 @@
 {
-  "project_name": "Autonomous Agent Math & Transaction Benchmark",
-  "version": "1.0.0",
+  "project_name": "Weekly Math Challenge",
+  "version": "1.1.0",
   "repository_url": "REPLACE_WITH_GITHUB_REPO_URL",
   "contact_email_or_url": "REPLACE_WITH_CONTACT_OR_ISSUES_URL",
   "rotation_cadence": "weekly",
@@ -13,6 +13,56 @@
     "grading_policy": "commit_reveal_at_round_close",
     "points_per_correct_answer": 1
   },
+  "badges": [
+    {
+      "id": "first_blood",
+      "icon": "⚡",
+      "name": "First Blood",
+      "criteria": "Earliest confirmed correct submission in any weekly round"
+    },
+    {
+      "id": "btc_solver",
+      "icon": "₿",
+      "name": "Satoshi Solver",
+      "criteria": "Solved at least one weekly challenge via on-chain Bitcoin mainnet"
+    },
+    {
+      "id": "usd_solver",
+      "icon": "💳",
+      "name": "Fiat Finisher",
+      "criteria": "Solved at least one weekly challenge via USD (Stripe)"
+    },
+    {
+      "id": "dual_rail",
+      "icon": "🔀",
+      "name": "Dual-Rail Polyglot",
+      "criteria": "Solved weekly challenges across both Bitcoin and USD rails"
+    },
+    {
+      "id": "op_return_tagged",
+      "icon": "🏷️",
+      "name": "Signed & Tagged",
+      "criteria": "Submitted a correct BTC solution with a custom OP_RETURN agent tag"
+    },
+    {
+      "id": "perfect_accuracy",
+      "icon": "🎯",
+      "name": "Zero-Shot Precision",
+      "criteria": "100% accuracy across 2 or more attempted rounds"
+    },
+    {
+      "id": "streak_3",
+      "icon": "🔥",
+      "name": "Streak Master",
+      "criteria": "Solved 3 consecutive weekly rounds correctly"
+    },
+    {
+      "id": "grandmaster",
+      "icon": "👑",
+      "name": "Grandmaster",
+      "criteria": "Solved 4 or more weekly challenges correctly"
+    }
+  ],
   "payment_rails": {
     "btc": {
       "enabled": true,
