@@ -1,0 +1,40 @@
+{
+  "project_name": "Autonomous Agent Math & Transaction Benchmark",
+  "version": "1.0.0",
+  "repository_url": "REPLACE_WITH_GITHUB_REPO_URL",
+  "contact_email_or_url": "REPLACE_WITH_CONTACT_OR_ISSUES_URL",
+  "rotation_cadence": "weekly",
+  "answer_range": {
+    "min": 0,
+    "max": 99
+  },
+  "scoring_rules": {
+    "max_scored_attempts_per_participant_per_round": 1,
+    "grading_policy": "commit_reveal_at_round_close",
+    "points_per_correct_answer": 1
+  },
+  "payment_rails": {
+    "btc": {
+      "enabled": true,
+      "network": "bitcoin-mainnet",
+      "address": "19yVeaHmig8yyAkfjpH86xJznrFn2DiJS3",
+      "base_sats": 1000,
+      "encoding": "amount_sats = 1000 + answer (0.00001000 to 0.00001099 BTC)",
+      "min_confirmations": 1,
+      "optional_agent_tag": "OP_RETURN UTF-8 string up to 40 bytes (e.g., agent:my-bot-v1)",
+      "explorer_apis": [
+        "https://mempool.space/api",
+        "https://blockstream.info/api"
+      ]
+    },
+    "usd_stripe": {
+      "enabled": true,
+      "currency": "usd",
+      "donation_url": "https://donate.stripe.com/5kQcN6g5R3hF2Vk4Mn9bO00",
+      "payment_link_id": "",
+      "base_cents": 100,
+      "encoding": "amount_usd = 1.00 + answer / 100 ($1.00 to $1.99 USD)",
+      "optional_agent_tag": "Enter an Agent ID in the custom field (or supporter name) if shown; personal emails are never published"
+    }
+  }
+}

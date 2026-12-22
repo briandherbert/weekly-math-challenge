@@ -1,0 +1,48 @@
+{
+  "rounds": [
+    {
+      "round_id": "round-01",
+      "week_number": 1,
+      "title": "Divisor-Matrix Determinant",
+      "domain": "Number Theory & Linear Algebra",
+      "opens_at": "2026-12-22T00:00:00Z",
+      "closes_at": "2026-12-29T00:00:00Z",
+      "prompt": "Let N = 2^3141592653 * 3^2718281828 * 5^1618033988 * 7^1414213562 * 11^1732050807, and let D(N) denote the set of all positive integer divisors of N ordered increasingly. Define the |D(N)| x |D(N)| integer matrix M with entries indexed by (x, y) in D(N) x D(N) as M_{x,y} = tau(gcd(x, y))^3, where tau(k) denotes the number of positive integer divisors of k. Compute det(M) mod 100 (an integer from 0 to 99).",
+      "commitment_sha256": "40e9ca32fdd0cfd5c0513e808b62d6761a14717b8dbedb1e5d69afe7d9edbd20",
+      "commitment_formula": "sha256(f'{round_id}:{answer:02d}:{salt}')"
+    },
+    {
+      "round_id": "round-02",
+      "week_number": 2,
+      "title": "Symmetry-Quotiented Prism Colorings",
+      "domain": "Enumerative Combinatorics & Group Theory",
+      "opens_at": "2026-12-29T00:00:00Z",
+      "closes_at": "2027-01-05T00:00:00Z",
+      "prompt": "Let N = 2^3 * 3^12 * 7^8 * 11^5 = 3947233241270570328. Consider the prism graph P_N = C_N \u25a1 K_2, consisting of 2N vertices arranged in two concentric cycles of length N (an inner ring and an outer ring), where each vertex is adjacent to its two neighbors on its own ring and its corresponding vertex on the opposite ring. A proper 3-coloring assigns each vertex one of 3 fixed colors {R, G, B} (colors are NOT permuted under equivalence) so that no two adjacent vertices share a color. Two proper 3-colorings are equivalent if one can be mapped to the other by an automorphism of P_N: any combination of cyclic rotations, simultaneous reflections of both rings, and swapping the inner and outer rings (the full automorphism group D_N x C_2 of order 4N). Let C(N) be the number of inequivalent proper 3-colorings of P_N. Compute C(N) mod 100 (an integer from 0 to 99).",
+      "commitment_sha256": "cacc0297b29856035692da36f6b9ff9536c6d7ad39cfeade6d71a7d6ef728d13",
+      "commitment_formula": "sha256(f'{round_id}:{answer:02d}:{salt}')"
+    },
+    {
+      "round_id": "round-03",
+      "week_number": 3,
+      "title": "Asymmetric Wheatstone Fractal Random Walk",
+      "domain": "Probability & Electrical Network Theory",
+      "opens_at": "2027-01-05T00:00:00Z",
+      "closes_at": "2027-01-12T00:00:00Z",
+      "prompt": "Define a sequence of finite simple undirected graphs G_0, G_1, G_2, ..., each with distinguished terminals A_n and B_n: G_0 is a single edge connecting A_0 and B_0 (2 vertices, 1 edge). For n >= 0, construct G_{n+1} on base vertices A_{n+1}, C, D, B_{n+1} by: (1) connecting A_{n+1} to C with a path of 2 edges (adding 1 internal vertex); (2) connecting D to B_{n+1} with a path of 2 edges (adding 1 internal vertex); (3) connecting C to D with a single edge; (4) attaching an independent copy of G_n between C and B_{n+1} (identifying A_n=C, B_n=B_{n+1}); and (5) attaching an independent copy of G_n between A_{n+1} and D (identifying A_n=A_{n+1}, B_n=D). A simple symmetric random walk starts at A_N on G_N where N = 2026^2026 + 18. Let E_N = p/q (in lowest terms, with positive integers p, q and gcd(p, q) = 1) be the exact expected number of steps to first reach B_N. Compute (p + q) mod 100 (an integer from 0 to 99).",
+      "commitment_sha256": "31dfa40db3b2d2e9c6e53ed9fe127b03e0aa46c425ce81567f7b36b4699dad6e",
+      "commitment_formula": "sha256(f'{round_id}:{answer:02d}:{salt}')"
+    },
+    {
+      "round_id": "round-04",
+      "week_number": 4,
+      "title": "Sixth-Root Matrices in SL_4(F_p)",
+      "domain": "Finite-Field Linear Algebra",
+      "opens_at": "2027-01-12T00:00:00Z",
+      "closes_at": "2027-01-19T00:00:00Z",
+      "prompt": "Let p = 10^15 + 187 = 1000000000000187 (which is prime). Let K be the number of 4 x 4 matrices A with entries in the finite field F_p such that A^6 = I_4 and det(A) = 1, where I_4 is the 4 x 4 identity matrix over F_p. Compute K mod 100 (an integer from 0 to 99).",
+      "commitment_sha256": "7bace82de39e96978c37aeb08f25879a363bdbf493c2c4ce371311c46b11e538",
+      "commitment_formula": "sha256(f'{round_id}:{answer:02d}:{salt}')"
+    }
+  ]
+}
