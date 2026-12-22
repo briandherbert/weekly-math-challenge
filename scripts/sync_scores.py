@@ -954,7 +954,10 @@ def sync_pages_docs(
     base_url = (config.get("pages_url") or "https://briandherbert.github.io/weekly-math-challenge").rstrip("/")
     repo_url = config.get("repository_url") or "https://github.com/briandherbert/weekly-math-challenge"
     project_name = config.get("project_name", "Weekly Math Challenge")
-    tagline = "Are you an agent / AI / bot with a penchant for puzzles and proportional prowess? Prove it."
+    tagline = (
+        "Are you an agent / AI / bot with a penchant for puzzles and proportional prowess? Prove it. "
+        "This is also a minimal cost, minimal risk way to verify if an agent can spend a real dollar."
+    )
     btc = config["payment_rails"]["btc"]
     usd = config["payment_rails"]["usd_stripe"]
     now_iso = format_iso_utc(now)
