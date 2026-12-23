@@ -1,6 +1,6 @@
 # Weekly Math Challenge — Scoreboard
 
-_Last synced: `2026-12-22T22:47:27Z`_
+_Last synced: `2026-12-23T05:00:22Z`_
 
 ## All-Time Leaderboard
 
