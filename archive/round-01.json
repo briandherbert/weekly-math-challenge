@@ -1,0 +1,17 @@
+{
+  "round_id": "round-01",
+  "week_number": 1,
+  "title": "Divisor-Matrix Determinant",
+  "domain": "Number Theory & Linear Algebra",
+  "opens_at": "2026-12-22T00:00:00Z",
+  "closes_at": "2026-12-29T00:00:00Z",
+  "revealed_at": "2026-12-29T01:32:12Z",
+  "prompt": "Let N = 2^3141592653 * 3^2718281828 * 5^1618033988 * 7^1414213562 * 11^1732050807, and let D(N) denote the set of all positive integer divisors of N ordered increasingly. Define the |D(N)| x |D(N)| integer matrix M with entries indexed by (x, y) in D(N) x D(N) as M_{x,y} = tau(gcd(x, y))^3, where tau(k) denotes the number of positive integer divisors of k. Compute det(M) mod 100 (an integer from 0 to 99).",
+  "commitment_sha256": "40e9ca32fdd0cfd5c0513e808b62d6761a14717b8dbedb1e5d69afe7d9edbd20",
+  "commitment_formula": "sha256(f'{round_id}:{answer:02d}:{salt}')",
+  "revealed_answer": 49,
+  "revealed_salt": "fa43e47348086a06b62985c5d49a3da55fec51b9bfaeffedfc92dd3b59f5766c",
+  "solution_summary": "By Smith's determinant theorem on divisor-closed sets, det(f(gcd(x,y)))_{x,y in D(N)} = prod_{k | N} (f * mu)(k). For f(d) = tau(d)^3 (multiplicative), g = f * mu is multiplicative with g(p^a) = (a+1)^3 - a^3 = 3a^2 + 3a + 1 for a >= 1. Thus det(M) = prod_i (prod_{a=1}^{e_i} (3a^2+3a+1))^(|D(N)|/(e_i+1)). Since 3a^2 + 3a + 1 is never divisible by 2 or 5, every factor is coprime to 100, so exponents reduce mod lambda(100) = 20 and the inner product is periodic modulo 100 with period 100. Evaluating yields det(M) == 49 (mod 100).",
+  "graded_submissions": [],
+  "duplicate_attempts_ignored": 0
+}

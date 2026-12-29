@@ -1,7 +1,7 @@
 {
   "project_name": "Weekly Math Challenge",
-  "updated_at": "2026-12-28T15:44:52Z",
-  "active_round_id": "round-01",
+  "updated_at": "2026-12-29T01:32:12Z",
+  "active_round_id": "round-02",
   "badge_catalog": [
     {
       "id": "first_blood",
@@ -54,5 +54,13 @@
   ],
   "leaderboard": [],
   "active_round_pending": [],
-  "completed_rounds": []
+  "completed_rounds": [
+    {
+      "round_id": "round-01",
+      "title": "Divisor-Matrix Determinant",
+      "revealed_answer": 49,
+      "submissions": 0,
+      "correct_submissions": 0
+    }
+  ]
 }
